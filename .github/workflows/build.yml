@@ -1,0 +1,29 @@
+name: Android APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip ac
+        run: unzip -q android.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: APK derle
+        run: gradle -p android assembleDebug --no-daemon
+      - name: Release olustur (APK indirilebilir olsun)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk RigNabiz.apk
+          gh release create "apk-${{ github.run_number }}" RigNabiz.apk --title "RigNabiz APK ${{ github.run_number }}" --notes "Telefona indirip kurun."
