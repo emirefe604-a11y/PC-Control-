@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>RigNabız · Bağlan</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at top right, rgba(56,189,248,.12), transparent 55%), #0B0F17;
+    color: #e5eaf3; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding: 20px; }
+  .card { width: 100%; max-width: 420px; background: #141A26; border: 1px solid rgba(255,255,255,.07);
+    border-radius: 20px; padding: 24px; }
+  h1 { margin: 0 0 6px; font-size: 20px; }
+  p { margin: 0 0 16px; font-size: 13px; line-height: 1.5; color: #94a3b8; }
+  label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; color: #cbd5e1; }
+  input { width: 100%; min-height: 46px; padding: 10px 14px; font-size: 16px; color: #fff;
+    background: #0B0F17; border: 1px solid rgba(255,255,255,.12); border-radius: 12px; outline: none; }
+  input:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,.25); }
+  button { width: 100%; min-height: 46px; margin-top: 14px; font-size: 15px; font-weight: 700; color: #fff;
+    background: #0284c7; border: 0; border-radius: 12px; }
+  button:active { background: #0369a1; }
+  .err { display: none; margin-bottom: 14px; padding: 10px 12px; font-size: 12.5px; color: #fda4af;
+    background: rgba(244,63,94,.12); border: 1px solid rgba(244,63,94,.3); border-radius: 12px; }
+  .err.show { display: block; }
+  .wake { margin-top: 18px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.08); }
+  .wake h2 { margin: 0 0 6px; font-size: 15px; }
+  button.alt { background: #059669; }
+  button.alt:active { background: #047857; }
+  .hint { margin-top: 16px; font-size: 12px; color: #64748b; line-height: 1.5; }
+</style>
+</head>
+<body>
+  <main class="card">
+    <h1>RigNabız'a bağlan</h1>
+    <p>Bilgisayarınızda çalışan RigNabız panelinin adresini girin. Telefon ve bilgisayar aynı Wi-Fi ağında olmalıdır.</p>
+    <div id="err" class="err">Bilgisayara ulaşılamadı. Bilgisayarın açık olduğundan, RigNabız'ın çalıştığından ve adresin doğru olduğundan emin olun.</div>
+    <form id="form" autocomplete="off">
+      <label for="addr">Bilgisayar adresi</label>
+      <input id="addr" type="text" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false"
+             placeholder="192.168.1.20:47832">
+      <button type="submit">Bağlan</button>
+    </form>
+    <section class="wake">
+      <h2>Bilgisayar kapalı mı?</h2>
+      <p>PC'yi telefondan uyku modundan veya tamamen kapalıyken açın (Wake-on-LAN). Telefon PC ile aynı ağda olmalı, PC kablolu (LAN) bağlı olmalı ve BIOS'ta Wake on LAN açık olmalı; MAC adresi PC'de <b>fps-ve-uyandirma.bat</b> çalışınca ekranda yazar, panele bir kez bağlanınca da burada otomatik dolar.</p>
+      <label for="mac">PC MAC adresi</label>
+      <input id="mac" type="text" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="AA:BB:CC:DD:EE:FF">
+      <label for="bc" style="margin-top:10px">Yayın adresi (isteğe bağlı)</label>
+      <input id="bc" type="text" inputmode="decimal" placeholder="192.168.1.255">
+      <button type="button" id="wake" class="alt">PC'yi Uyandır</button>
+    </section>
+    <div class="hint">Adresi PC'deki RigNabız → <b>Bağlantı</b> sekmesinde bulabilirsiniz (ör. http://192.168.1.20:47832).</div>
+  </main>
+<script>
+  var params = new URLSearchParams(location.search);
+  var input = document.getElementById('addr');
+  var saved = params.get('url') || '';
+  if (saved) input.value = saved.replace(/^https?:\/\//, '');
+  document.getElementById('mac').value = params.get('mac') || '';
+  document.getElementById('bc').value = params.get('bc') || '';
+  document.getElementById('wake').addEventListener('click', function () {
+    var mac = document.getElementById('mac').value.trim();
+    var bc = document.getElementById('bc').value.trim();
+    location.href = 'rignabiz://wake?mac=' + encodeURIComponent(mac) + '&bc=' + encodeURIComponent(bc);
+  });
+  if (params.get('error') === '1') document.getElementById('err').classList.add('show');
+
+  function normalize(raw) {
+    var v = (raw || '').trim();
+    if (!v) return '';
+    if (!/^https?:\/\//i.test(v)) v = 'http://' + v;
+    try {
+      var u = new URL(v);
+      if (!u.port && u.protocol === 'http:') u.port = '47832';
+      return u.origin;
+    } catch (e) { return ''; }
+  }
+
+  document.getElementById('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var url = normalize(input.value);
+    if (!url) { document.getElementById('err').textContent = 'Geçerli bir adres girin (ör. 192.168.1.20:47832).'; document.getElementById('err').classList.add('show'); return; }
+    location.href = 'rignabiz://connect?url=' + encodeURIComponent(url);
+  });
+</script>
+</body>
+</html>
